@@ -19,6 +19,97 @@ Choose checks for the component you are changing:
 Run `uv run rua-dev validate --help` for the lanes in your checkout.
 [Development reference](docs/development.md) explains generated-file checks.
 
+## Remotes and forks
+
+The team works in a fork of the upstream repository. The fork is the shared
+repository for daily work. The upstream repository belongs to the main
+contributors and stays read-only for the team. This layout gives the team a
+normal shared repository, with the main contributors' changes available as a
+second remote.
+
+| Remote | Repository | Use |
+| --- | --- | --- |
+| `origin` | `https://github.com/samyooole/rua` | Push branches and open pull requests here |
+| `upstream` | `https://github.com/Hebbian-Robotics/rua` | Pull the main contributors' changes here |
+
+### Set up a clone
+
+Clone the fork, then add the upstream remote:
+
+```sh
+git clone https://github.com/samyooole/rua.git
+cd rua
+git remote add upstream https://github.com/Hebbian-Robotics/rua.git
+git config --local remote.pushdefault origin
+git remote -v
+```
+
+`remote.pushdefault` sends `git push` to the fork. `git pull` follows the
+tracked branch on `origin`.
+
+If you cloned `Hebbian-Robotics/rua` before the fork existed, repoint the
+remotes in the existing clone:
+
+```sh
+git remote rename origin upstream
+git remote add origin https://github.com/samyooole/rua.git
+git fetch origin
+git config --local remote.pushdefault origin
+git branch --set-upstream-to=origin/main main
+```
+
+### Daily work
+
+Branch from `main` in the fork, commit, and push the branch to the fork:
+
+```sh
+git switch main
+git pull
+git switch -c team/my-change
+git commit -am "Describe the change"
+git push -u origin team/my-change
+```
+
+Open a pull request against `main` in `samyooole/rua`. Merge and review as in
+any shared repository.
+
+### Pull the main contributors' changes
+
+Sync `main` from upstream before you start new work, and at least once a week:
+
+```sh
+git fetch upstream
+git switch main
+git merge upstream/main
+git push origin main
+```
+
+Then bring the new `main` into your working branch:
+
+```sh
+git switch team/my-change
+git merge main
+```
+
+Resolve conflicts, run the checks for the changed component, and push the
+branch. Use merge for `main` and for any branch that other people have pulled.
+Use rebase only on your own unmerged branch, because a rebase rewrites commits
+that another person already has.
+
+You can also merge the upstream changes on the fork page with the Sync fork
+button. The command `gh repo sync samyooole/rua --source Hebbian-Robotics/rua`
+does the same from a terminal. Pull the fork `main` after either action.
+
+### Pull requests
+
+Open pull requests from a fork branch to `main` in `samyooole/rua`. Keep `main`
+protected and merge only through pull requests. This rule prevents a direct
+commit from blocking the next upstream merge.
+
+Send a change that belongs to the main contributors as a separate pull request
+to `Hebbian-Robotics/rua`. Do not mix team-only adjustments into that pull
+request.
+
 ## Making a change
 
 Use the [architecture guide](docs/architecture.md) to identify the component
