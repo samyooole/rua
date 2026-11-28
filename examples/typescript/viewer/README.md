@@ -52,9 +52,9 @@ The Node backend receives the selected key for that run. For shared devices,
 anyone using the same browser profile can use its saved keys.
 
 To supply a key for all users of the viewer, set `OPENAI_API_KEY`,
-`ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` in the viewer environment or
-repository’s `.env`. Change the value there and restart the viewer. Manual controls
-and camera previews work without a model key.
+`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `DEEPSEEK_API_KEY` in the viewer
+environment or repository’s `.env`. Change the value there and restart the
+viewer. Manual controls and camera previews work without a model key.
 
 Run history requires the saved provider, model, reasoning effort, and inference mode.
 The viewer skips metadata missing those settings and output lines missing timestamps.

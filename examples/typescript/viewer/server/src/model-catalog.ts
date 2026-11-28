@@ -24,6 +24,10 @@ export const viewerModelCatalog = {
       { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
     ],
   },
+  deepseek: {
+    label: "DeepSeek",
+    models: [{ id: "deepseek-flash", label: "DeepSeek V4.1 Flash" }],
+  },
 } satisfies Record<
   Provider,
   { label: string; models: { id: string; label: string }[] }

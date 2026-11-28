@@ -193,7 +193,7 @@ The direct media address defaults to `http://127.0.0.1:8781`.
 ## Write a model loop
 
 Start with the [TypeScript reference agent](../examples/typescript/agent/README.md)
-for a CLI example with OpenAI, Anthropic and Gemini.
+for a CLI example with OpenAI, Anthropic, Gemini and DeepSeek.
 
 `createRobotTools` supplies model-facing tool declarations, observations and
 execution for a loop you write. It uses the same Rust-derived catalog as the other SDKs.

@@ -139,4 +139,10 @@ test("a loop that throws is a failed outcome, not a rejection", async () => {
 test("a missing API key names the variable and never a value", () => {
   expect(() => apiKeyFromEnvironment("openai", {})).toThrow("OPENAI_API_KEY");
   expect(apiKeyFromEnvironment("openai", { OPENAI_API_KEY: "k" })).toBe("k");
+  expect(() => apiKeyFromEnvironment("deepseek", {})).toThrow(
+    "DEEPSEEK_API_KEY",
+  );
+  expect(apiKeyFromEnvironment("deepseek", { DEEPSEEK_API_KEY: "k" })).toBe(
+    "k",
+  );
 });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { RobotToolResult } from "hebbian-rua";
 import { afterEach, expect, test, vi } from "vitest";
 import { ClaudeConversation } from "../src/providers/claude.js";
+import { DeepSeekConversation } from "../src/providers/deepseek.js";
 import { GeminiConversation } from "../src/providers/gemini.js";
 import { OpenAIConversation } from "../src/providers/openai.js";
 import {
@@ -16,6 +17,7 @@ const testModelIds = {
   anthropic: "claude-fable-5-2",
   openai: "gpt-6.2-astra",
   gemini: "gemini-4-neon",
+  deepseek: "deepseek-flash",
 };
 
 afterEach(() => {
@@ -66,6 +68,18 @@ function modelReply(provider: Provider, turn: number): Response {
         id: `interaction-${turn}`,
         status: "completed",
         steps: [],
+      });
+    case "deepseek":
+      return Response.json({
+        id: `completion-${turn}`,
+        model: testModelIds.deepseek,
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: null, refusal: null },
+            finish_reason: "stop",
+          },
+        ],
       });
     case "anthropic": {
       const events = [
@@ -130,7 +144,7 @@ function observationResult(
   };
 }
 
-test.each(PROVIDERS)(
+test.each(PROVIDERS.filter((provider) => provider !== "deepseek"))(
   "%s sends the reference image and archives camera images in request order",
   async (provider) => {
     const directory = await mkdtemp(join(tmpdir(), "rua-model-turns-"));
@@ -138,6 +152,7 @@ test.each(PROVIDERS)(
     vi.stubEnv("ANTHROPIC_BASE_URL", "http://model.test");
     vi.stubEnv("OPENAI_BASE_URL", "http://model.test");
     vi.stubEnv("GOOGLE_GEMINI_BASE_URL", "http://model.test");
+    vi.stubEnv("DEEPSEEK_BASE_URL", "http://model.test");
     const requests: RequestWithImages[] = [];
     vi.stubGlobal(
       "fetch",
@@ -152,6 +167,7 @@ test.each(PROVIDERS)(
       anthropic: ClaudeConversation,
       openai: OpenAIConversation,
       gemini: GeminiConversation,
+      deepseek: DeepSeekConversation,
     }[provider];
 
     try {
@@ -232,3 +248,75 @@ test.each(PROVIDERS)(
     }
   },
 );
+
+type ChatContentBlock = {
+  type: string;
+  image_url?: string | { url: string };
+};
+
+type ChatMessage = {
+  role: string;
+  content: string | ChatContentBlock[] | null;
+};
+
+test("DeepSeek sends camera and reference images as image_url parts", async () => {
+  const requests: { messages: ChatMessage[] }[] = [];
+  vi.stubEnv("DEEPSEEK_BASE_URL", "http://model.test");
+  vi.stubGlobal(
+    "fetch",
+    async (input: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(input, init);
+      expect(new URL(request.url).host).toBe("model.test");
+      requests.push((await request.json()) as { messages: ChatMessage[] });
+      return modelReply("deepseek", requests.length);
+    },
+  );
+  const conversation = new DeepSeekConversation({
+    apiKey: "local-test-key",
+    model: testModelIds.deepseek,
+    systemPrompt: "Inspect the station",
+    firstObservation: {
+      ...observation({ wrist: [1, 2] }),
+      referenceImagesJpeg: [Buffer.from([13, 14])],
+    },
+    tools: [],
+    reasoningEffort: "high",
+  });
+  await conversation.nextTurn();
+  conversation.addToolResults(
+    [observationResult("inspect-left", { left: [3, 4] })],
+    observation({ overhead: [9, 10] }),
+  );
+  await conversation.nextTurn();
+
+  function imageBytes(request: { messages: ChatMessage[] }): Buffer[] {
+    return request.messages.flatMap((message) =>
+      Array.isArray(message.content)
+        ? message.content.flatMap((block) => {
+            const url =
+              typeof block.image_url === "string"
+                ? block.image_url
+                : block.image_url?.url;
+            const encoded = url?.split(",")[1];
+            return encoded === undefined
+              ? []
+              : [Buffer.from(encoded, "base64")];
+          })
+        : [],
+    );
+  }
+
+  const [first, second] = requests;
+  if (!first || !second) throw new Error("Missing DeepSeek requests");
+  expect(imageBytes(first)).toEqual([
+    Buffer.from([1, 2]),
+    Buffer.from([13, 14]),
+  ]);
+  expect(second.messages.some((message) => message.role === "tool")).toBe(true);
+  expect(imageBytes(second)).toEqual([
+    Buffer.from([1, 2]),
+    Buffer.from([13, 14]),
+    Buffer.from([3, 4]),
+    Buffer.from([9, 10]),
+  ]);
+});

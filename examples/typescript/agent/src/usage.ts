@@ -25,6 +25,8 @@ function requestedPriceContext(
       return { speed: inferenceMode };
     case "gemini":
       return { service_tier: "priority" };
+    case "deepseek":
+      return undefined;
   }
 }
 

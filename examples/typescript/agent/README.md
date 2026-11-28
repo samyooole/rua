@@ -4,7 +4,7 @@ Run an example robot-use agent built with the
 [TypeScript SDK](../../../typescript-client/README.md). Give it a task and
 the LLM uses robot observations and tools to decide what to do.
 The example uses the SDK from this checkout and supports Anthropic, OpenAI,
-and Gemini. Run it against a station built from the same checkout.
+Gemini, and DeepSeek. Run it against a station built from the same checkout.
 
 ## Example scope
 
@@ -20,8 +20,8 @@ whenever available. Reserve [MuJoCo simulation](../../../docs/simulation.md) for
 testing without hardware. Use the Node.js version in the repository's `.nvmrc`
 and the pnpm version in `package.json`.
 
-Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` in the environment
-or `.env`. [Enable the arm in Agent mode](../../../docs/getting-started.md#enable-the-arm-in-agent-mode).
+Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or
+`DEEPSEEK_API_KEY` in the environment or `.env`. [Enable the arm in Agent mode](../../../docs/getting-started.md#enable-the-arm-in-agent-mode).
 Confirm that the arm is holding and no client holds the lease. Check the
 `lease` field in [station state](http://127.0.0.1:8792/state) for `null`. The
 terminal agent acquires its own lease when it starts. From the repository root:

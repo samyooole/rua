@@ -10,12 +10,17 @@ export class GeminiInteractionError extends Error {
   override name = "GeminiInteractionError";
 }
 
+export class DeepSeekResponseError extends Error {
+  override name = "DeepSeekResponseError";
+}
+
 export function isProviderError(error: unknown): boolean {
   return (
     error instanceof Anthropic.APIError ||
     error instanceof OpenAI.APIError ||
     error instanceof OpenAIResponseError ||
     error instanceof GeminiApiError ||
-    error instanceof GeminiInteractionError
+    error instanceof GeminiInteractionError ||
+    error instanceof DeepSeekResponseError
   );
 }

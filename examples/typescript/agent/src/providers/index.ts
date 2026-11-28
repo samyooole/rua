@@ -1,4 +1,5 @@
 import { ClaudeConversation } from "./claude.js";
+import { DeepSeekConversation } from "./deepseek.js";
 import { GeminiConversation } from "./gemini.js";
 import { OpenAIConversation } from "./openai.js";
 import type {
@@ -18,5 +19,7 @@ export function startConversation(
       return new OpenAIConversation(settings);
     case "gemini":
       return new GeminiConversation(settings);
+    case "deepseek":
+      return new DeepSeekConversation(settings);
   }
 }

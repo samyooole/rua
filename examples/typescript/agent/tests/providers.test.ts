@@ -1,8 +1,11 @@
 import type { BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages";
+import type { ChatCompletion } from "openai/resources/chat/completions/completions";
 import type { Response } from "openai/resources/responses/responses";
 import { expect, test, vi } from "vitest";
 import { claudeTurn, claudeUsage } from "../src/providers/claude.js";
+import { deepseekTurn, deepseekUsage } from "../src/providers/deepseek.js";
 import {
+  DeepSeekResponseError,
   GeminiInteractionError,
   isProviderError,
   OpenAIResponseError,
@@ -233,8 +236,78 @@ test("Gemini output tokens add the thought tokens, which are the reasoning token
   );
 });
 
+function deepseekResponse(overrides: Record<string, unknown>): ChatCompletion {
+  return {
+    id: "completion-1",
+    model: "deepseek-answered",
+    created: 1,
+    object: "chat.completion",
+    choices: [
+      {
+        index: 0,
+        finish_reason: "tool_calls",
+        message: {
+          role: "assistant",
+          content: null,
+          refusal: null,
+          reasoning_content: "plan it",
+          tool_calls: [
+            {
+              id: "d1",
+              type: "function",
+              function: { name: "stop", arguments: "{}" },
+            },
+          ],
+        },
+      },
+    ],
+    usage: {
+      prompt_tokens: 40,
+      completion_tokens: 9,
+      total_tokens: 49,
+      prompt_tokens_details: { cached_tokens: 12, cache_write_tokens: 3 },
+      completion_tokens_details: { reasoning_tokens: 4 },
+    },
+    ...overrides,
+  } as unknown as ChatCompletion;
+}
+
+test("DeepSeek usage and output become the shared turn shape", () => {
+  expect(deepseekUsage(deepseekResponse({}))).toEqual({
+    model: "deepseek-answered",
+    inputTokens: 40,
+    cachedInputTokens: 12,
+    outputTokens: 9,
+    reasoningTokens: 4,
+    cacheWriteTokens: 3,
+  });
+  expect(deepseekUsage(deepseekResponse({ usage: undefined }))).toBeNull();
+  expect(deepseekTurn(deepseekResponse({}))).toMatchObject({
+    kind: "turn",
+    toolCalls: [{ id: "d1", name: "stop", arguments: {} }],
+    reasoningSummaries: ["plan it"],
+  });
+  expect(() =>
+    deepseekTurn(
+      deepseekResponse({
+        choices: [
+          {
+            index: 0,
+            finish_reason: "content_filter",
+            message: { role: "assistant", content: null, refusal: null },
+          },
+        ],
+      }),
+    ),
+  ).toThrow(DeepSeekResponseError);
+  expect(() => deepseekTurn(deepseekResponse({ choices: [] }))).toThrow(
+    DeepSeekResponseError,
+  );
+});
+
 test("provider failures are recognised so the loop can stop the arm", () => {
   expect(isProviderError(new OpenAIResponseError("x"))).toBe(true);
   expect(isProviderError(new GeminiInteractionError("x"))).toBe(true);
+  expect(isProviderError(new DeepSeekResponseError("x"))).toBe(true);
   expect(isProviderError(new Error("x"))).toBe(false);
 });

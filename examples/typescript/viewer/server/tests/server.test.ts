@@ -184,6 +184,7 @@ test("the provider menu is ordered and includes availability and model choices",
     ["openai", true],
     ["gemini", false],
     ["anthropic", false],
+    ["deepseek", false],
   ]);
   for (const { models } of providers) {
     expect(models.length).toBeGreaterThan(0);

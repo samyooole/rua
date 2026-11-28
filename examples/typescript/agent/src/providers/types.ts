@@ -6,7 +6,7 @@ import type {
   RobotToolResult,
 } from "hebbian-rua";
 
-export const PROVIDERS = ["openai", "gemini", "anthropic"] as const;
+export const PROVIDERS = ["openai", "gemini", "anthropic", "deepseek"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const REASONING_EFFORTS = ["low", "medium", "high", "xhigh"] as const;
@@ -46,6 +46,7 @@ export const PROVIDER_INFERENCE_MODES: Record<
   openai: ["standard", "fast", "ultrafast"],
   anthropic: ["standard", "fast"],
   gemini: ["standard", "fast"],
+  deepseek: ["standard"],
 };
 
 // CONSTRAINT: Only these models serve these modes
@@ -92,6 +93,7 @@ export const API_KEY_VARIABLES: Record<Provider, string> = {
   anthropic: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
   gemini: "GEMINI_API_KEY",
+  deepseek: "DEEPSEEK_API_KEY",
 };
 
 export interface ToolSpec {

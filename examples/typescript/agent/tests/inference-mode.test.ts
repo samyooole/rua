@@ -92,6 +92,12 @@ test("inference mode availability depends on both the provider and the model", (
   expect(
     unsupportedInferenceMode("gemini", "gemini-4-argon", "fast"),
   ).toBeNull();
+  expect(
+    unsupportedInferenceMode("deepseek", "deepseek-chat", "fast"),
+  ).toContain("not offered by deepseek");
+  expect(
+    unsupportedInferenceMode("deepseek", "deepseek-chat", "standard"),
+  ).toBeNull();
 });
 
 test("OpenAI sends fast and ultrafast as the service tier, and standard leaves it unset", async () => {
