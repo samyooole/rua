@@ -1,0 +1,21 @@
+extends = "roarm-m3-common"
+name = "roarm-m3-hardware"
+driver = "roarm_m3"
+
+[roarm_m3]
+# Replace this with the stable path for your USB adapter.
+port = "/dev/ttyUSB0"
+joint_signs = [1, 1, 1, 1, 1]
+joint_offsets_radians = [0.0, 0.0, 0.0, 0.0, 0.0]
+gripper_closed_firmware_radians = 3.14
+gripper_open_firmware_radians = 1.08
+gripper_closed_urdf_radians = 0.0
+gripper_open_urdf_radians = 1.2
+min_voltage_volts = 10.0
+max_voltage_volts = 13.0
+
+[effort]
+# The firmware load unit is not documented. These are raw-load placeholders.
+# Measure the arm under load and replace them before relying on the guard.
+unit = "percent_of_rated_load"
+joint_effort_limits = [1000.0, 1000.0, 1000.0, 1000.0, 1000.0]

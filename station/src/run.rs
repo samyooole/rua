@@ -11,12 +11,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use anyhow::{Context, ensure};
-use hebbian_rua_core::config::ControllerConfig;
+use hebbian_rua_core::config::{ControllerConfig, DriverConfig};
 use hebbian_rua_core::control_link::{Link, LinkHandle};
 use hebbian_rua_core::control_loop::{ArmSetup, Report, run_arms};
 use hebbian_rua_core::guard::GuardedPlant;
 use hebbian_rua_core::lease::{LEASE, Lease};
 use hebbian_rua_core::plant::{NoPhysicsStandIn, Plant};
+use hebbian_rua_core::roarm_m3::driver::RoArmM3Plant;
 use hebbian_rua_core::sim_plant::SocketPlant;
 use hebbian_rua_core::so101::driver::BusTiming;
 use hebbian_rua_core::station_api::{self, HttpServer};
@@ -26,7 +27,7 @@ use hebbian_rua_server::run_telemetry::{self, LiveRunStore};
 use hebbian_rua_server::web::{self, WebSettings};
 use signal_hook::consts::{SIGINT, SIGTERM};
 
-use crate::controller_setup::{feetech_servos, load_config};
+use crate::controller_setup::{feetech_servos, load_config, roarm_m3_arm};
 use crate::timing::print_timing;
 
 // CONSTRAINT: The first termination signal requests clean shutdown; a second exits immediately
@@ -112,14 +113,15 @@ fn simulator_setups(
     Ok(setups)
 }
 
-type HardwarePlant = GuardedPlant<
+type FeetechHardwarePlant = GuardedPlant<
     hebbian_rua_core::so101::driver::Servos<hebbian_rua_core::so101::driver::SerialBus>,
 >;
+type RoArmM3HardwarePlant = GuardedPlant<RoArmM3Plant>;
 
-fn hardware_setups(
+fn feetech_setups(
     arms: &[ConfiguredArm],
     control: &Arc<Lease>,
-) -> anyhow::Result<Vec<(ArmSetup<HardwarePlant>, Link)>> {
+) -> anyhow::Result<Vec<(ArmSetup<FeetechHardwarePlant>, Link)>> {
     let mut setups = Vec::new();
     for arm in arms {
         let name = arm.name.as_str();
@@ -127,6 +129,22 @@ fn hardware_setups(
         let guard_config_path = config.guard.as_ref().map(|_| arm.config_path.as_path());
         let servos = feetech_servos(&config)?;
         let plant = GuardedPlant::new(servos, guard_config_path);
+        setups.push(arm_setup(name, config, plant, control));
+    }
+    Ok(setups)
+}
+
+fn roarm_m3_setups(
+    arms: &[ConfiguredArm],
+    control: &Arc<Lease>,
+) -> anyhow::Result<Vec<(ArmSetup<RoArmM3HardwarePlant>, Link)>> {
+    let mut setups = Vec::new();
+    for arm in arms {
+        let name = arm.name.as_str();
+        let config = arm.config.clone();
+        let guard_config_path = config.guard.as_ref().map(|_| arm.config_path.as_path());
+        let driver = roarm_m3_arm(&config)?;
+        let plant = GuardedPlant::new(driver, guard_config_path);
         setups.push(arm_setup(name, config, plant, control));
     }
     Ok(setups)
@@ -358,10 +376,34 @@ fn select_plant(
                 .context("Arms on a simulator need --socket-directory for their plant sockets")?,
         })
     } else if hardware {
-        if let Some(arm) = arms.iter().find(|arm| arm.config.feetech.is_none()) {
-            anyhow::bail!("Arm {:?} needs a feetech section with --hardware", arm.name);
+        if let Some(arm) = arms.iter().find(|arm| !arm.config.has_hardware()) {
+            anyhow::bail!(
+                "Arm {:?} needs a hardware driver section with --hardware",
+                arm.name
+            );
         }
-        Ok(PlantSelection::Servos)
+        let Some(first) = arms.first() else {
+            anyhow::bail!("At least one arm is required");
+        };
+        match first.config.driver() {
+            Some(DriverConfig::Feetech(_)) => {
+                anyhow::ensure!(
+                    arms.iter()
+                        .all(|arm| matches!(arm.config.driver(), Some(DriverConfig::Feetech(_)))),
+                    "All hardware arms must use the same driver"
+                );
+                Ok(PlantSelection::Servos)
+            }
+            Some(DriverConfig::RoArmM3(_)) => {
+                anyhow::ensure!(
+                    arms.iter()
+                        .all(|arm| matches!(arm.config.driver(), Some(DriverConfig::RoArmM3(_)))),
+                    "All hardware arms must use the same driver"
+                );
+                Ok(PlantSelection::RoArmM3)
+            }
+            None => anyhow::bail!("At least one arm needs a hardware driver section"),
+        }
     } else {
         Ok(PlantSelection::NoPhysicsStandIn {
             lag_seconds: plant_lag_seconds,
@@ -384,12 +426,20 @@ pub(crate) fn run_configured(
     let control = Arc::new(Lease::new(LEASE));
     match plant {
         PlantSelection::Servos => run_setups(
-            hardware_setups(arms, &control)?,
+            feetech_setups(arms, &control)?,
             station_socket,
             instance,
             &shutdown_requested,
             true,
             |plant| Some(plant.inner().bus().timing()),
+        ),
+        PlantSelection::RoArmM3 => run_setups(
+            roarm_m3_setups(arms, &control)?,
+            station_socket,
+            instance,
+            &shutdown_requested,
+            true,
+            |_| None,
         ),
         PlantSelection::Simulator { socket_directory } => run_setups(
             simulator_setups(

@@ -202,7 +202,7 @@ impl Loop<'_> {
             self.reference.set_at_rest(&feedback.positions, None);
             return Ok(MotionEffects::default());
         }
-        let speed_fraction = if self.config.feetech.is_some() {
+        let speed_fraction = if self.config.has_hardware() {
             tracking_speed_fraction(
                 feedback,
                 &self.previous_command,

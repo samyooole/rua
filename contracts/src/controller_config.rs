@@ -178,8 +178,9 @@ pub struct ControllerConfigInput<DriverConfig> {
     pub surface_guard: Option<SurfaceGuardConfig>,
     /// `None` when the profile turns the self-collision check off.
     pub self_collision: Option<SelfCollisionConfig>,
-    /// `None` for a robot without a Feetech bus, such as the simulator.
-    pub feetech: Option<DriverConfig>,
+    /// `None` for a robot without a hardware bus, such as the simulator.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub driver: Option<DriverConfig>,
     /// `Some` when an external simulator is the plant, instead of the no-physics
     /// stand-in or the servos.
     #[serde(default)]

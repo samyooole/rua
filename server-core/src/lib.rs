@@ -29,6 +29,7 @@ pub mod policy;
 pub mod preview;
 pub mod profile;
 pub(crate) mod reference_filter;
+pub mod roarm_m3;
 pub mod robot;
 pub mod self_collision;
 pub mod sim_plant;

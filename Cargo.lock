@@ -1327,6 +1327,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hebbian-roarm-m3"
+version = "0.1.0"
+source = "git+https://github.com/samyooole/hebbian-roarm-m3?rev=a21aa05e53ef9897c0e992961561f2aafd6cf803#a21aa05e53ef9897c0e992961561f2aafd6cf803"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "hebbian-robot-geometry"
 version = "0.1.0"
 dependencies = [
@@ -1391,6 +1402,7 @@ dependencies = [
  "axum",
  "flate2",
  "hdrhistogram",
+ "hebbian-roarm-m3",
  "hebbian-robot-geometry",
  "hebbian-rua-contracts",
  "hebbian-so101",

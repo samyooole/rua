@@ -186,7 +186,9 @@ fn a_feetech_arm_takes_its_limits_and_motors_from_its_calibration() {
     let quarter_turn = std::f64::consts::FRAC_PI_2;
     assert!((config.lower_limits[0] + quarter_turn).abs() < 1e-3);
     assert!((config.upper_limits[0] - quarter_turn).abs() < 1e-3);
-    let feetech = config.feetech.as_ref().unwrap();
+    let crate::config::DriverConfig::Feetech(feetech) = config.driver.as_ref().unwrap() else {
+        panic!("expected a Feetech driver");
+    };
     assert_eq!(feetech.joints[2].calibration.homing_offset, 30);
     assert_eq!(feetech.gripper.as_ref().unwrap().motor.id, 6);
     assert_eq!(config.driven_joints.last().unwrap(), "gripper");
@@ -317,6 +319,26 @@ fn a_roarm_m3_simulator_profile_loads_its_primitive_model() {
     assert!(profile.gripper.is_some());
     assert!(profile.urdf.is_file());
     assert!((profile.base_poses["arm"].position_meters[2] - 0.0701).abs() < 1e-12);
+}
+
+#[test]
+fn a_roarm_m3_hardware_profile_uses_its_driver_section() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let path = repository.join("examples/mujoco_sim/profiles/roarm-m3-hardware.toml");
+    let profile = load_robot_profile(&bundled_profiles(), path.to_str().unwrap()).unwrap();
+    assert!(matches!(profile.driver, Driver::RoArmM3(_)));
+    let config = controller_config(
+        &profile,
+        "arm",
+        JointLimitSource::Urdf,
+        &scratch_directory(),
+    )
+    .unwrap();
+    let crate::config::DriverConfig::RoArmM3(settings) = config.driver.as_ref().unwrap() else {
+        panic!("expected a RoArm-M3 driver");
+    };
+    assert_eq!(settings.port, "/dev/ttyUSB0");
+    assert!(config.guard.is_some() && config.enable_checks.is_some());
 }
 
 #[test]

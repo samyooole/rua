@@ -8,6 +8,7 @@ use anyhow::{Context, bail, ensure};
 use hebbian_contracts::{BasePose, ControllerKind, EffortUnit, JawClosingAxis};
 use serde::Deserialize;
 
+pub use crate::roarm_m3::RoArmM3Settings;
 pub use crate::so101::calibration::{
     LerobotMotorCalibration, STS3215_RESOLUTION, calibrated_joint_limits, lerobot_calibration_root,
     load_calibration, so_follower_calibration_path,
@@ -178,12 +179,15 @@ impl Default for SurfaceGuardSettings {
 #[serde(rename_all = "snake_case")]
 pub enum DriverKind {
     Feetech,
+    #[serde(rename = "roarm_m3")]
+    RoArmM3,
     Simulator,
 }
 
 #[derive(Debug, Clone)]
 pub enum Driver {
     Feetech(Box<FeetechSettings>),
+    RoArmM3(Box<RoArmM3Settings>),
     Simulator,
 }
 
@@ -244,6 +248,8 @@ struct ProfileTables {
     gripper: Option<GripperSettings>,
     #[serde(default)]
     feetech: Option<FeetechSettings>,
+    #[serde(default)]
+    roarm_m3: Option<RoArmM3Settings>,
 }
 
 #[derive(Debug, Clone)]
@@ -307,7 +313,15 @@ impl RobotProfile {
     pub fn feetech(&self) -> Option<&FeetechSettings> {
         match &self.driver {
             Driver::Feetech(settings) => Some(settings),
-            Driver::Simulator => None,
+            Driver::RoArmM3(_) | Driver::Simulator => None,
+        }
+    }
+
+    #[must_use]
+    pub fn roarm_m3(&self) -> Option<&RoArmM3Settings> {
+        match &self.driver {
+            Driver::RoArmM3(settings) => Some(settings),
+            Driver::Feetech(_) | Driver::Simulator => None,
         }
     }
 }
@@ -620,15 +634,25 @@ fn validated(tables: ProfileTables, repository_root: &Path) -> anyhow::Result<Ro
         );
     }
     check_limits(&tables)?;
-    let driver = match (tables.driver, &tables.feetech) {
-        (DriverKind::Simulator, None) => Driver::Simulator,
-        (DriverKind::Feetech, Some(settings)) => {
+    let driver = match (tables.driver, &tables.feetech, &tables.roarm_m3) {
+        (DriverKind::Simulator, None, None) => Driver::Simulator,
+        (DriverKind::Feetech, Some(settings), None) => {
             check_feetech(&tables, settings)?;
             Driver::Feetech(Box::new(settings.clone()))
         }
-        (DriverKind::Feetech, None) => bail!("A Feetech profile needs a [feetech] section"),
-        (DriverKind::Simulator, Some(_)) => {
-            bail!("A simulator profile must not contain [feetech] settings")
+        (DriverKind::RoArmM3, None, Some(settings)) => {
+            settings.validate(tables.joint_names.len())?;
+            Driver::RoArmM3(Box::new(settings.clone()))
+        }
+        (DriverKind::Feetech, None, _) => bail!("A Feetech profile needs a [feetech] section"),
+        (DriverKind::RoArmM3, _, None) => {
+            bail!("A RoArm-M3 profile needs a [roarm_m3] section")
+        }
+        (DriverKind::Simulator, Some(_), _) | (DriverKind::Simulator, _, Some(_)) => {
+            bail!("A simulator profile must not contain hardware settings")
+        }
+        (DriverKind::Feetech | DriverKind::RoArmM3, _, _) => {
+            bail!("A profile must use one hardware driver section")
         }
     };
     let mut motion = tables.motion;

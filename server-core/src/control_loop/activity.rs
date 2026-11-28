@@ -166,7 +166,7 @@ impl Loop<'_> {
             .err()
             .map(|failure| {
                 let motion_speed = match &self.activity {
-                    Activity::Motion(active) if self.config.feetech.is_some() => Some((
+                    Activity::Motion(active) if self.config.has_hardware() => Some((
                         active.supervisor.planned_peak_joint_speed(),
                         active.speed_fraction,
                     )),

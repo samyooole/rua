@@ -4,8 +4,8 @@ use anyhow::{Context, ensure};
 
 use super::{Driver, PolicySettings, RobotProfile};
 use crate::config::{
-    ControllerConfig, ControllerConfigInput, EnableChecks, GripperLimits, GuardConfig,
-    MotionLimits, PolicyConfig, SelfCollisionConfig,
+    ControllerConfig, ControllerConfigInput, DriverConfig, EnableChecks, GripperLimits,
+    GuardConfig, MotionLimits, PolicyConfig, SelfCollisionConfig,
 };
 use crate::so101::calibration::calibrated_joint_limits;
 use crate::so101::controller_config::feetech_bus;
@@ -110,11 +110,17 @@ pub fn controller_config_input(
         }
         _ => urdf_joint_limits(&profile.urdf, &profile.arm_joint_names(arm))?,
     };
-    let feetech = profile
-        .feetech()
-        .map(|settings| feetech_bus(profile.gripper.as_ref(), settings, arm, calibration_root))
-        .transpose()?;
-    let has_feetech = feetech.is_some();
+    let driver = match &profile.driver {
+        Driver::Feetech(settings) => Some(DriverConfig::Feetech(Box::new(feetech_bus(
+            profile.gripper.as_ref(),
+            settings,
+            arm,
+            calibration_root,
+        )?))),
+        Driver::RoArmM3(settings) => Some(DriverConfig::RoArmM3(settings.clone())),
+        Driver::Simulator => None,
+    };
+    let has_hardware = driver.is_some();
     let config = ControllerConfigInput {
         urdf: std::fs::canonicalize(&profile.urdf)
             .with_context(|| format!("Cannot find the URDF {}", profile.urdf.display()))?
@@ -135,14 +141,14 @@ pub fn controller_config_input(
                 allowed_collision_pairs: profile.allowed_collision_pairs.clone(),
             },
         ),
-        feetech,
+        driver,
         sim_plant: None,
         simulation_model: simulation_model_config(profile),
-        enable_checks: has_feetech.then_some(EnableChecks {
+        enable_checks: has_hardware.then_some(EnableChecks {
             preflight_drift_limit_radians: profile.enable.preflight_drift_limit_radians,
             enable_drift_limit_radians: profile.enable.enable_drift_limit_radians,
         }),
-        guard: has_feetech.then_some(GuardConfig {
+        guard: has_hardware.then_some(GuardConfig {
             heartbeat_timeout_seconds: profile.guard.heartbeat_timeout_seconds,
             poll_seconds: profile.guard.poll_seconds,
             hold_limit_seconds: profile.guard.hold_limit_seconds,

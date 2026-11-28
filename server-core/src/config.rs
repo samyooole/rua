@@ -2,7 +2,8 @@ use std::time::Duration;
 
 use anyhow::{Context, bail};
 use hebbian_robot_geometry::joint_limits::JointRecoveryLimits;
-use serde::Serialize;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 
 use crate::numeric::positive_clock_duration;
 
@@ -14,7 +15,37 @@ pub use hebbian_contracts::{
 pub use hebbian_so101::config::{
     FeetechConfig, FeetechGripper, FeetechMotor, Gains, MotorCalibration,
 };
-pub type ControllerConfigInput = hebbian_contracts::ControllerConfigInput<FeetechConfig>;
+
+use crate::roarm_m3::RoArmM3Settings;
+
+/// The hardware bus a controller drives.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DriverConfig {
+    Feetech(Box<FeetechConfig>),
+    #[serde(rename = "roarm_m3")]
+    RoArmM3(Box<RoArmM3Settings>),
+}
+
+impl DriverConfig {
+    #[must_use]
+    pub fn feetech(&self) -> Option<&FeetechConfig> {
+        match self {
+            Self::Feetech(config) => Some(config),
+            Self::RoArmM3(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub fn roarm_m3(&self) -> Option<&RoArmM3Settings> {
+        match self {
+            Self::Feetech(_) => None,
+            Self::RoArmM3(config) => Some(config),
+        }
+    }
+}
+
+pub type ControllerConfigInput = hebbian_contracts::ControllerConfigInput<DriverConfig>;
 
 #[derive(Debug, Clone, Copy)]
 pub struct SimTimeouts {
@@ -148,6 +179,16 @@ impl ControllerConfig {
     pub fn into_input(self) -> ControllerConfigInput {
         self.input
     }
+
+    #[must_use]
+    pub fn driver(&self) -> Option<&DriverConfig> {
+        self.input.driver.as_ref()
+    }
+
+    #[must_use]
+    pub fn has_hardware(&self) -> bool {
+        self.input.driver.is_some()
+    }
     pub fn parse(text: &str) -> anyhow::Result<Self> {
         let config: ControllerConfigInput = serde_json::from_str(text)
             .context("The controller config is not valid JSON for its schema")?;
@@ -240,24 +281,31 @@ fn validated_recovery_limits(input: &ControllerConfigInput) -> anyhow::Result<Jo
         );
     }
     validate_policy_settings(input)?;
-    if input.sim_plant.is_some() && input.feetech.is_some() {
-        bail!("An arm is either a simulator's or a Feetech bus's, not both");
+    if input.sim_plant.is_some() && input.driver.is_some() {
+        bail!("An arm is either a simulator's or a hardware bus's, not both");
     }
-    if let Some(feetech) = &input.feetech {
+    if let Some(driver) = &input.driver {
         if input.guard.is_none() || input.enable_checks.is_none() {
-            bail!("A Feetech arm needs the guard and the enable checks configured");
+            bail!("A hardware arm needs the guard and the enable checks configured");
         }
-        if feetech.joints.len() != n {
-            bail!("The Feetech bus needs one motor per joint");
+        match driver {
+            DriverConfig::Feetech(feetech) => {
+                if feetech.joints.len() != n {
+                    bail!("The Feetech bus needs one motor per joint");
+                }
+                feetech.validate()?;
+            }
+            DriverConfig::RoArmM3(settings) => {
+                settings.validate(n)?;
+            }
         }
-        feetech.validate()?;
     }
     Ok(recovery_limits)
 }
 
 #[cfg(test)]
 pub(crate) const TEST_CONFIG: &str = r#"{
-  "urdf": "unused.urdf", "driven_joints": ["a", "b"], "surface_guard": null, "self_collision": null, "feetech": null,
+  "urdf": "unused.urdf", "driven_joints": ["a", "b"], "surface_guard": null, "self_collision": null, "driver": null,
   "joint_count": 2, "frequency_hertz": 100.0, "loop_deadline_seconds": 0.1,
   "lower_limits": [-2.0, -2.0], "upper_limits": [2.0, 2.0],
   "joint_effort_limits": [10.0, 10.0], "tracking_following_lag_seconds": 0.04, "tracking_static_margin_radians": 1.5,
@@ -380,7 +428,8 @@ mod tests {
             })
         };
         let mut config = serde_json::from_str::<serde_json::Value>(TEST_CONFIG).unwrap();
-        config["feetech"] = serde_json::json!({
+        config["driver"] = serde_json::json!({
+            "kind": "feetech",
             "port": "unused", "joints": [motor(1, 1), motor(2, -1)], "gripper": null,
             "passive_motor_ids": [], "max_temperature_celsius": 65.0,
             "min_voltage_volts": 10.5, "max_voltage_volts": 13.0
@@ -414,16 +463,16 @@ mod tests {
     #[test]
     fn a_feetech_section_with_a_bad_motor_or_range_is_refused() {
         let mut wrong_count = feetech_config_json();
-        wrong_count["feetech"]["joints"]
+        wrong_count["driver"]["joints"]
             .as_array_mut()
             .unwrap()
             .pop();
         let mut bad_sign = feetech_config_json();
-        bad_sign["feetech"]["joints"][0]["sign"] = serde_json::json!(2);
+        bad_sign["driver"]["joints"][0]["sign"] = serde_json::json!(2);
         let mut bad_range = feetech_config_json();
-        bad_range["feetech"]["joints"][0]["calibration"]["range_min"] = serde_json::json!(4000);
+        bad_range["driver"]["joints"][0]["calibration"]["range_min"] = serde_json::json!(4000);
         let mut bad_voltage = feetech_config_json();
-        bad_voltage["feetech"]["min_voltage_volts"] = serde_json::json!(14.0);
+        bad_voltage["driver"]["min_voltage_volts"] = serde_json::json!(14.0);
         for (name, config) in [
             ("motor count", wrong_count),
             ("sign", bad_sign),

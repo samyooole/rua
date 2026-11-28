@@ -15,6 +15,8 @@ your own agent loop.
   each arm with live 3D feedback.
 - [Use an existing LeRobot calibration](hardware.md): configure an explicit
   profile with your arm's calibration ID.
+- [RoArm-M3 hardware](hardware.md#roarm-m3): experimental ESP32 JSON serial
+  driver and its starting profile.
 
 ## Build an agent
 

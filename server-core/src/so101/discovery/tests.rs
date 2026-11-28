@@ -239,7 +239,9 @@ fn registry_selection_produces_the_arm_config_without_manual_port_or_calibration
         &calibration_root,
     )
     .unwrap();
-    let hardware = config.feetech.as_ref().unwrap();
+    let crate::config::DriverConfig::Feetech(hardware) = config.driver.as_ref().unwrap() else {
+        panic!("expected a Feetech driver");
+    };
     assert_eq!(hardware.port, "/dev/ttyUSB7");
     assert_eq!(
         hardware.joints[4].offset_radians,
@@ -349,7 +351,9 @@ fn native_setup_routes_scrambled_calibration_to_the_physical_joints() {
         &calibration_root,
     )
     .unwrap();
-    let hardware = config.feetech.as_ref().unwrap();
+    let crate::config::DriverConfig::Feetech(hardware) = config.driver.as_ref().unwrap() else {
+        panic!("expected a Feetech driver");
+    };
     assert_eq!(
         hardware
             .joints

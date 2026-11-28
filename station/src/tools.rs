@@ -8,9 +8,11 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
+use hebbian_rua_core::config::DriverConfig;
 use hebbian_rua_core::guard::serial_bus_may_be_busy;
 use hebbian_rua_core::kinematics::pose_from_xyzw;
 use hebbian_rua_core::profile;
+use hebbian_rua_core::roarm_m3::driver::RoArmM3Plant;
 use hebbian_rua_core::robot::Robot;
 use hebbian_rua_core::so101::driver::Servos;
 use hebbian_rua_core::so101::policy::{self, Policy};
@@ -210,14 +212,29 @@ pub(crate) fn print_profile_config(
 
 pub(crate) fn run_guard(config_path: &Path, controller_pid: u32) -> anyhow::Result<()> {
     let config = load_config(config_path)?;
-    let feetech = config
-        .feetech
-        .clone()
-        .context("The guard needs a config with a feetech section")?;
-    let outcome =
-        hebbian_rua_core::guard::guard(&config, controller_pid, std::io::stdin(), || {
-            Servos::open(feetech.clone())
-        })?;
+    let outcome = match config.driver() {
+        Some(DriverConfig::Feetech(_)) => {
+            let feetech = config
+                .driver()
+                .and_then(DriverConfig::feetech)
+                .cloned()
+                .context("The guard needs a config with a feetech section")?;
+            hebbian_rua_core::guard::guard(&config, controller_pid, std::io::stdin(), || {
+                Servos::open(feetech.clone())
+            })?
+        }
+        Some(DriverConfig::RoArmM3(settings)) => {
+            let drift_limit = config
+                .enable_checks
+                .as_ref()
+                .context("The RoArm-M3 guard needs the enable checks configured")?
+                .enable_drift_limit_radians;
+            hebbian_rua_core::guard::guard(&config, controller_pid, std::io::stdin(), || {
+                RoArmM3Plant::open(settings, drift_limit)
+            })?
+        }
+        None => anyhow::bail!("The guard needs a config with a hardware driver section"),
+    };
     let _ = writeln!(
         std::io::stderr().lock(),
         "{}",

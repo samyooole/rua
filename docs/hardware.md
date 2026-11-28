@@ -7,6 +7,22 @@ RUA supports single-arm and bimanual SO-101 setups on hardware and in
 bimanual profile, check each `base_poses` transform against the physical mount
 before motion.
 
+### RoArm-M3
+
+RUA has an experimental RoArm-M3 driver over the stock ESP32 JSON serial
+protocol. Use
+[`roarm-m3-hardware.toml`](../examples/mujoco_sim/profiles/roarm-m3-hardware.toml)
+as a starting point. Set the USB port, joint signs, joint offsets and gripper
+endpoints for your arm.
+
+The profile runs at 20 Hz, requires the guard and enable checks, and takes its
+joint limits from the URDF. The stock bridge reports positions but not
+velocities, so the adapter estimates them. Torque is all-joint, there is no
+temperature feedback, and the driver does not use WiFi. Measure the joint
+directions, limits, gripper endpoints and load unit before powered motion. The
+primitive model and its vendor visual meshes are described in
+[`robots/roarm-m3/README.md`](../robots/roarm-m3/README.md).
+
 ### Learned policies
 
 For a single SO-101 arm, set `controller = "policy"` in the robot profile to

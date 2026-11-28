@@ -12,6 +12,7 @@ publish = false
 tracing.workspace = true
 hebbian-robot-geometry = { path = "../robot-geometry" }
 hebbian-so101 = { git = "https://github.com/Hebbian-Robotics/so101", rev = "085102141021118480958f835227b46c9062af7f", features = ["schema"] }
+hebbian-roarm-m3 = { git = "https://github.com/samyooole/hebbian-roarm-m3", rev = "a21aa05e53ef9897c0e992961561f2aafd6cf803" }
 hebbian-contracts = { package = "hebbian-rua-contracts", path = "../contracts" }
 anyhow = "1.0.105"
 async-compression = { version = "0.4.52", features = ["tokio", "gzip"] }

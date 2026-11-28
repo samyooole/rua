@@ -143,6 +143,7 @@ pub(crate) fn serve(arguments: ServeArguments, mut web: WebSettings) -> anyhow::
     clear_simulator_arms(directory)?;
     let plant = match (arguments.no_physics_stand_in, &robot_profile.driver) {
         (false, Driver::Feetech(_)) => PlantSelection::Servos,
+        (false, Driver::RoArmM3(_)) => PlantSelection::RoArmM3,
         (false, Driver::Simulator) => PlantSelection::Simulator {
             socket_directory: directory.to_path_buf(),
         },
@@ -157,7 +158,7 @@ pub(crate) fn serve(arguments: ServeArguments, mut web: WebSettings) -> anyhow::
     };
     // WHY: The simulator reads each arm's joint stops from the config written below, so a
     // simulated arm and the station's limits both match the mirrored arm.
-    let mirrored_arm_limits = if matches!(plant, PlantSelection::Servos) {
+    let mirrored_arm_limits = if plant.is_hardware() {
         None
     } else {
         arguments.selection.mirrored_arm_joint_limits(
@@ -204,7 +205,7 @@ pub(crate) fn serve(arguments: ServeArguments, mut web: WebSettings) -> anyhow::
     // INVARIANT: The station and the media service must name the same room.
     let room = web.room.get_or_insert_with(new_room_name).clone();
     let mut cameras = robot_profile.cameras;
-    let mut usb_cameras = if matches!(plant, PlantSelection::Servos) {
+    let mut usb_cameras = if plant.is_hardware() {
         robot_profile.usb_cameras
     } else {
         std::collections::BTreeMap::new()

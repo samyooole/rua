@@ -14,8 +14,16 @@ const REMEMBERED_REPORTS: usize = 128;
 
 pub enum PlantSelection {
     Servos,
+    RoArmM3,
     Simulator { socket_directory: PathBuf },
     NoPhysicsStandIn { lag_seconds: f64 },
+}
+
+impl PlantSelection {
+    #[must_use]
+    pub fn is_hardware(&self) -> bool {
+        matches!(self, Self::Servos | Self::RoArmM3)
+    }
 }
 
 pub struct ControllerLaunch {
@@ -120,7 +128,7 @@ impl ControllerProcess {
                 .arg(format!("{arm}={}", config.display()));
         }
         match &configuration.plant {
-            PlantSelection::Servos => command.arg("--hardware"),
+            PlantSelection::Servos | PlantSelection::RoArmM3 => command.arg("--hardware"),
             PlantSelection::Simulator { socket_directory } => {
                 command.arg("--socket-directory").arg(socket_directory)
             }
