@@ -16,6 +16,25 @@ uv sync --project examples/mujoco_sim --locked
 uv sync --project examples/python --locked
 ```
 
+## One command
+
+From the repository root, with Node 24 and pnpm installed:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm sim:so
+```
+
+`pnpm sim:so` builds the viewer once, starts the station with the single-arm
+profile, waits until the station publishes its plant sockets, and then starts
+the MuJoCo plant and the viewer. Open <http://127.0.0.1:8793/viewer/> to watch and
+control the simulated arm. Press Ctrl-C to stop all three processes.
+
+The command uses a temporary work directory and
+[`examples/mujoco_sim/profiles/single.toml`](../examples/mujoco_sim/profiles/single.toml).
+Use the steps below to pick another profile or to run each process in its own
+terminal.
+
 ## 1. Run a simulated station
 
 Start the station from the repository root:
@@ -38,9 +57,28 @@ The first run may download the pinned MJCF model. If the download needs more
 than the default 30 seconds, add `--simulator-connect-seconds 120` to the
 station command.
 
-### Watch the simulation
+### Watch and control in the browser
 
-The fixture opens no window by default. Add `--viewer` for a live MuJoCo view:
+The viewer is the normal way to watch and drive the simulated arm. Start it in a
+third terminal after the plant connects:
+
+```sh
+pnpm start:viewer
+```
+
+Open <http://127.0.0.1:8793/viewer/>. The viewer connects to the station at
+`http://127.0.0.1:8792`. Set `HEBBIAN_STATION_URL` for another station. Run
+`pnpm build` before the first start. You can also run `pnpm dev` for the Vite
+development server.
+
+The viewer reads station state, so it needs no physics model. Manual controls
+and agent runs move the simulated arm. Camera previews use JPEG snapshots in
+this local-only mode, so build the media companion first.
+
+### Watch the physics scene
+
+The fixture opens no MuJoCo window by default. Add `--viewer` for a live view of
+the physics scene:
 
 ```sh
 uv run --project examples/mujoco_sim --locked mjpython examples/mujoco_sim/run.py \
@@ -49,7 +87,9 @@ uv run --project examples/mujoco_sim --locked mjpython examples/mujoco_sim/run.p
 
 On macOS, use `mjpython` as shown. The passive viewer must render on the main
 thread. On Linux, use `python` and set `MUJOCO_GL=glfw`, because the fixture
-selects headless OSMesa by default. Close the window to stop the fixture.
+selects headless OSMesa by default. Close the window to stop the fixture. Do not
+use `--viewer` together with camera previews, because both need a GL context in
+the fixture process.
 
 ## 2. Run hello_robot
 

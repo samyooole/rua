@@ -25,7 +25,8 @@
     "dev:agent": "tsx watch --conditions=development examples/typescript/viewer/server/src/main.ts",
     "start:viewer": "tsx --conditions=development examples/typescript/viewer/server/src/main.ts",
     "test:viewer": "vitest run",
-    "test:package": "tsx scripts/check-client-package.ts"
+    "test:package": "tsx scripts/check-client-package.ts",
+    "sim:so": "tsx scripts/sim-so.ts"
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.38",
