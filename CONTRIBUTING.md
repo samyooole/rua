@@ -96,6 +96,18 @@ branch. Use merge for `main` and for any branch that other people have pulled.
 Use rebase only on your own unmerged branch, because a rebase rewrites commits
 that another person already has.
 
+If you want the upstream changes on a working branch without syncing `main`
+first, pull them into that branch:
+
+```sh
+git switch team/my-change
+git pull --no-rebase upstream main
+```
+
+`--no-rebase` selects a merge, which is safe for a branch that another person
+has pulled. The merge lands on that branch only, and the fork `main` stays
+behind. Sync `main` as above when the team needs the change in the shared base.
+
 You can also merge the upstream changes on the fork page with the Sync fork
 button. The command `gh repo sync samyooole/rua --source Hebbian-Robotics/rua`
 does the same from a terminal. Pull the fork `main` after either action.
