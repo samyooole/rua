@@ -1,0 +1,12 @@
+revision = "40dbd84b553695212fab713e8465f817ba95454d"
+base_url = "https://raw.githubusercontent.com/waveshareteam/roarm_ws/40dbd84b553695212fab713e8465f817ba95454d/src/roarm_main/roarm_description/meshes/roarm_m3"
+
+[files]
+"base_link.stl" = "55cbfcc2cfb995ab11d8a6ce7c2132283721b9c69cd05b4c7b9d6404e9d8fded"
+"gripper_left_link.stl" = "1dfb77228316baf6039adb311363be8f8d02c6325a050dedb5859462f6f71bc8"
+"gripper_link.stl" = "7946a374e24a2f467a0581b4946e0ec41b1b86a92f070bc00aa9bced1bf65a56"
+"link1.stl" = "022fdd2df4fa57748f56337fb1b3b3cce81dd116e0f608ccab51d6f1eacb552c"
+"link2.stl" = "5acd32a9f662221deb58ea2ca338c5d6726cbcd7664e7dcdb93bac722820b025"
+"link3.stl" = "80c4e9b1084bf1c7d975398eb11e7ba4e7dc69e62ff4adefcac38a0e0f5a4069"
+"link4.stl" = "bb334cafafa5f5adeedb4d430b325b436eafa833fa851ea782d9c785698f8c09"
+"link5.stl" = "1d63f374a78c1419b21eec63fa8efeef40d0d42ca89c5de3ceb0d86476d9c7eb"

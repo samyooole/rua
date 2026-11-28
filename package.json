@@ -26,7 +26,8 @@
     "start:viewer": "tsx --conditions=development examples/typescript/viewer/server/src/main.ts",
     "test:viewer": "vitest run",
     "test:package": "tsx scripts/check-client-package.ts",
-    "sim:so": "tsx scripts/sim-so.ts"
+    "sim:so": "tsx scripts/sim-so.ts",
+    "sim:roarm-m3": "tsx scripts/sim-roarm-m3.ts"
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.38",

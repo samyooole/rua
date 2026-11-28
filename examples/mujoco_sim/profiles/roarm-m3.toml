@@ -1,0 +1,3 @@
+extends = "roarm-m3-common"
+name = "roarm-m3-mujoco"
+driver = "simulator"

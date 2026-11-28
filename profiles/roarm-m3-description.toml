@@ -1,0 +1,11 @@
+# Model-facing description of the RoArm-M3.
+description = """\
+RoArm-M3: five arm joints (base, shoulder, elbow, wrist_pitch, wrist_roll)
+and a parallel-jaw gripper. Frames: world +X forward, +Y left, +Z up. The
+tool frame is hand_tcp at the wrist. The base sits 0.0701 m above the table.
+Gripper opening 0 is closed and 1 is open. These limits come from a primitive
+simulation model; measure the real arm before using them on hardware.
+"""
+
+robot_assembly = { manifest = "robots/roarm-m3/robot-assemblies.toml", variant = "stock" }
+urdf_naming = "plain"

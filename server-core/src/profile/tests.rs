@@ -304,6 +304,22 @@ force_fraction = 0.2
 }
 
 #[test]
+fn a_roarm_m3_simulator_profile_loads_its_primitive_model() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let path = repository.join("examples/mujoco_sim/profiles/roarm-m3.toml");
+    let profile = load_robot_profile(&bundled_profiles(), path.to_str().unwrap()).unwrap();
+    assert!(matches!(profile.driver, Driver::Simulator));
+    assert_eq!(profile.joint_count(), 5);
+    assert_eq!(
+        profile.arm_joint_names("arm"),
+        ["base", "shoulder", "elbow", "wrist_pitch", "wrist_roll"]
+    );
+    assert!(profile.gripper.is_some());
+    assert!(profile.urdf.is_file());
+    assert!((profile.base_poses["arm"].position_meters[2] - 0.0701).abs() < 1e-12);
+}
+
+#[test]
 fn fixture_profiles_share_the_hardware_control_defaults() {
     let directory = bundled_profiles();
     let hardware = load_robot_profile(&directory, "so101").unwrap();

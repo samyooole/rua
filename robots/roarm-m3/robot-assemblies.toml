@@ -1,0 +1,8 @@
+joint_names = ["base", "shoulder", "elbow", "wrist_pitch", "wrist_roll"]
+gripper_joint = "gripper"
+tool_frame = "hand_tcp"
+jaw_closing_axis = "x"
+
+[variants.stock]
+urdf = "robot.urdf"
+mjcf = "robot.xml"

@@ -2,7 +2,6 @@ import {
   colorRobot,
   disposeRobotMaterials,
   SceneErrorBoundary,
-  setRobotJoints,
   useRobotModel,
 } from "@hebbian/so101-model/robot-model";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
@@ -25,13 +24,6 @@ import { Button } from "@/components/ui/button.js";
 import { intersectsBaseSurface } from "../../base-surface.js";
 import type { ViewerColorScheme } from "../settings/preferences.js";
 
-const SO101_JOINTS = [
-  "shoulder_pan",
-  "shoulder_lift",
-  "elbow_flex",
-  "wrist_flex",
-  "wrist_roll",
-];
 type Position = [number, number, number];
 const CAMERA_UP: Position = [0, 0, 1];
 const DEFAULT_CAMERA_POSITION: Position = [0.65, -0.65, 0.55];
@@ -46,6 +38,32 @@ type SceneArm = {
   gripperOpening: number | null;
   gripperAngleRadians?: number;
 };
+function setRobotJoints(
+  robot: URDFRobot,
+  jointNames: string[],
+  joints: readonly (number | null)[],
+  opening: number | null,
+  measuredGripperAngle?: number,
+): void {
+  jointNames.forEach((name, index) => {
+    const value = joints[index];
+    if (value !== null && value !== undefined && Number.isFinite(value))
+      robot.setJointValue(name, value);
+  });
+  const gripper = robot.joints["gripper"];
+  if (measuredGripperAngle !== undefined) {
+    robot.setJointValue("gripper", measuredGripperAngle);
+  } else if (opening !== null) {
+    // CONSTRAINT: Read the gripper limits from the loaded model. The SO-101 and
+    // RoArm-M3 use different joint ranges for the same normalized opening.
+    const lower = gripper?.limit.lower ?? -0.174533;
+    const upper = gripper?.limit.upper ?? 1.5;
+    const angle =
+      lower + THREE.MathUtils.clamp(opening, 0, 1) * (upper - lower);
+    robot.setJointValue("gripper", angle);
+  }
+}
+
 export type SceneProjection = {
   arm: string;
   joints: number[];
@@ -350,7 +368,7 @@ function RobotSceneCanvas(
   const loaded = useRobotModel(
     `/model/${encodeURIComponent(modelArm)}/robot.urdf`,
   );
-  if (loaded === null) return <p>Loading SO-101 model…</p>;
+  if (loaded === null) return <p>Loading robot model…</p>;
   if (loaded.error !== null) return <p>{loaded.error}</p>;
   const robotModel = loaded.robot;
   return (
@@ -397,9 +415,6 @@ function RobotSceneCanvas(
 export function RobotScene(props: RobotSceneProps) {
   const resetViewRef = useRef<(() => void) | null>(null);
   const modelArm = props.arms[0]?.arm;
-  const supportedJoints =
-    props.jointNames.length === SO101_JOINTS.length &&
-    SO101_JOINTS.every((joint, index) => joint === props.jointNames[index]);
   return (
     <section className="robot-scene" aria-label="Robot visualization">
       <header>
@@ -408,7 +423,7 @@ export function RobotScene(props: RobotSceneProps) {
         </Button>
       </header>
       <div className="robot-scene-canvas">
-        {supportedJoints && modelArm !== undefined && (
+        {modelArm !== undefined && props.jointNames.length > 0 && (
           <RobotSceneCanvas
             {...props}
             modelArm={modelArm}
@@ -416,9 +431,6 @@ export function RobotScene(props: RobotSceneProps) {
           />
         )}
         {!props.jointNames.length && <p>Waiting for arm data…</p>}
-        {props.jointNames.length > 0 && !supportedJoints && (
-          <p>3D assets are available for the SO-101 only.</p>
-        )}
       </div>
       {props.showDetails !== false && (
         <>

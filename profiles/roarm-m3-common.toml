@@ -1,0 +1,66 @@
+# Control defaults for the RoArm-M3 simulation profile.
+extends = "roarm-m3-description"
+joint_limit_recovery_tolerance_radians = 0.02
+# Keep the primitive model's self-collision check off until the real geometry
+# and the allowed contact pairs are measured.
+self_collision_check = false
+arms = ["arm"]
+
+# A nominal raised pose observed in the primitive model. This is a comparison
+# reference, not proof of physical support or a move target.
+[rest_reference]
+joint_positions_radians = [0.0, 0.0, 1.5708, 0.0, 0.0]
+joint_tolerances_radians = [0.15, 0.15, 0.15, 0.15, 0.15]
+
+[surface_guard]
+surface_height_meters = 0.0
+leeway_meters = 0.02
+
+[control]
+# The stock ESP32 JSON bridge gives about 23 Hz of state reads. The simulator
+# uses the same outer rate so the profile does not hide the hardware limit.
+frequency_hertz = 20
+loop_deadline_seconds = 0.25
+
+[tracking]
+# Provisional values for the primitive model and the stock bridge. Measure the
+# real arm before tightening them.
+following_lag_seconds = 0.15
+static_margin_radians = 0.1
+settled_error_radians = 0.05
+settle_dwell_seconds = 0.2
+settle_timeout_seconds = 3
+
+[trajectory]
+acceleration_limit = 2.0
+jerk_limit = 40.0
+
+[motion]
+# About 30 degrees per second, the speed the stock SDK path reaches.
+default_joint_speed = 0.4
+max_joint_speed = 0.5
+
+[enable]
+preflight_drift_limit_radians = 0.02
+enable_drift_limit_radians = 0.05
+
+[guard]
+heartbeat_timeout_seconds = 1.0
+poll_seconds = 0.1
+hold_limit_seconds = 30
+
+[gripper]
+# The primitive model uses 0 closed and 1.2 open. The stock firmware uses a
+# different angle convention. The hardware driver will map between them.
+closed_position_radians = 0.0
+open_position_radians = 1.2
+force_fraction = 0.2
+position_tolerance_radians = 0.02
+contact_dwell_seconds = 0.2
+
+[effort]
+unit = "newton_metres"
+joint_effort_limits = [2.0, 2.4, 2.0, 1.2, 1.0]
+
+[base_poses.arm]
+position_meters = [0.0, 0.0, 0.0701]

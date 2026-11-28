@@ -1,10 +1,12 @@
 import math
+from pathlib import Path
 
 import numpy as np
 from arm_config import ArmConfig
 from mujoco_runtime import mujoco
+from roarm_m3_model import simulated_arm_model as roarm_m3_model
 from settings import MujocoSettings
-from so101_model import simulated_arm_model
+from so101_model import simulated_arm_model as so101_model
 
 FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
@@ -24,6 +26,12 @@ SIMULATED_EFFORT_HEADROOM = 0.99
 
 def scene_name(arm: str, name: str) -> str:
     return f"{arm}_{name}"
+
+
+def arm_model_for(config: ArmConfig) -> tuple[Path, str]:
+    if config.urdf.parent.name == "roarm-m3":
+        return roarm_m3_model()
+    return so101_model(config.urdf)
 
 
 def command_delay_seconds(model: mujoco.MjModel, arm: str) -> float:
@@ -63,7 +71,7 @@ def compile_scene(
 ) -> mujoco.MjModel:
     spec = mujoco.MjSpec.from_file(str(settings.environment))
     for arm, config in configs.items():
-        arm_model, camera_board_frame = simulated_arm_model(config.urdf)
+        arm_model, camera_board_frame = arm_model_for(config)
         base = config.base_pose
         position = [0.0, 0.0, 0.0] if base is None else base.position_meters
         yaw = 0.0 if base is None else base.yaw_radians
@@ -71,10 +79,16 @@ def compile_scene(
             pos=position, quat=[math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)]
         )
         arm_spec = mujoco.MjSpec.from_file(str(arm_model))
+        if camera_board_frame == "link5":
+            wrist_position = (0.0, 0.03, 0.115)
+            wrist_quaternion = (1.0, 0.0, 0.0, 0.0)
+        else:
+            wrist_position = WRIST_CAMERA_POSITION
+            wrist_quaternion = WRIST_CAMERA_QUATERNION
         arm_spec.body(camera_board_frame).add_camera(
             name=WRIST_CAMERA_NAME,
-            pos=WRIST_CAMERA_POSITION,
-            quat=WRIST_CAMERA_QUATERNION,
+            pos=wrist_position,
+            quat=wrist_quaternion,
             fovy=WRIST_CAMERA_FIELD_OF_VIEW_DEGREES,
         )
         # WHY: Attaching keeps the scene's solver options; the arm model's own (elliptic cones

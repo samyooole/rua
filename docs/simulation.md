@@ -30,6 +30,12 @@ profile, waits until the station publishes its plant sockets, and then starts
 the MuJoCo plant and the viewer. Open <http://127.0.0.1:8793/viewer/> to watch and
 control the simulated arm. Press Ctrl-C to stop all three processes.
 
+For the RoArm-M3, use `pnpm sim:roarm-m3`. It downloads the vendor visual meshes
+into [`robots/roarm-m3/`](../robots/roarm-m3/README.md), then starts the 20 Hz
+profile in `examples/mujoco_sim/profiles/roarm-m3.toml`. The vendor meshes have
+no redistribution license and stay out of Git. The MuJoCo physics model uses
+primitive geometry.
+
 The command uses a temporary work directory and
 [`examples/mujoco_sim/profiles/single.toml`](../examples/mujoco_sim/profiles/single.toml).
 Use the steps below to pick another profile or to run each process in its own

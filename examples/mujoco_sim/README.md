@@ -7,11 +7,27 @@ repository root starts the station, the plant and the browser viewer together.
 The fixture's Python environment installs the published Python SDK.
 
 - [`profiles/`](profiles/) contains the single-arm and bimanual station profiles.
-- [`scene.py`](scene.py) assembles the arm and table from the SO-101 model.
+- [`scene.py`](scene.py) assembles the arm and table from the selected model.
 - [`run.py`](run.py) is the fixture entry point and opens a live viewer with
   `--viewer`.
 - [`sim_plant.py`](sim_plant.py) connects the MuJoCo plant to the station.
 - [`camera_server.py`](camera_server.py) serves overview and wrist snapshots.
+
+## RoArm-M3
+
+`pnpm sim:roarm-m3` starts the station, the plant and the viewer with
+[`profiles/roarm-m3.toml`](profiles/roarm-m3.toml). The command first runs
+`fetch_roarm_m3_meshes.py`, which downloads the vendor STL files into
+[`robots/roarm-m3/meshes/`](../../robots/roarm-m3/README.md). Those files have
+no redistribution license and stay out of Git.
+
+The viewer uses the vendor meshes. The MuJoCo physics model uses primitive
+geometry. The profile runs at 20 Hz to match the stock ESP32 bridge, and the
+model adds a 43 ms command delay.
+
+The fixture selects the arm model from the profile's URDF directory. SO-101
+profiles use the pinned soft-gripper model. RoArm-M3 profiles use the local
+model and its downloaded meshes.
 
 ## Example scope
 

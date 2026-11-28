@@ -46,5 +46,9 @@ __pycache__/
 # Generated from the pinned SO-101 release during source setup.
 /robots/so101/
 
+# Downloaded from the Waveshare ROS2 workspace. The vendor files have no
+# redistribution license, so they stay local and are not committed.
+/robots/roarm-m3/meshes/
+
 /hebbian_rua/bindings/_native*.so
 /hebbian_rua/bindings/_native*.pyd

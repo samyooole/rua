@@ -13,6 +13,25 @@ flattened, and the meshes are quadric-decimated copies of its STL files. The
 license text is in [SO-101 model license](https://github.com/Hebbian-Robotics/so101/blob/main/setup/src/so101_setup/assets/robot/so101/LICENSE.txt); the
 provenance is in [SO-101 model attribution](https://github.com/Hebbian-Robotics/so101/blob/main/setup/src/so101_setup/assets/robot/so101/README.md).
 
+## RoArm-M3 primitive model (Apache-2.0)
+
+`robots/roarm-m3/robot.urdf` and `robots/roarm-m3/robot.xml` are derived from
+[SamKo88927/roarm-mcp](https://github.com/SamKo88927/roarm-mcp), revision
+`d4bc56a5e0fc63b9ba98407702719eb9bbce475a`, file `src/roarm_mcp/model.py`,
+licensed under the Apache License 2.0. The files use a primitive simulation
+shell, not vendor CAD or meshes. The source's note and the license text are in
+`robots/roarm-m3/` as [NOTICE.md](robots/roarm-m3/NOTICE.md) and
+[LICENSE.txt](robots/roarm-m3/LICENSE.txt).
+
+## RoArm-M3 vendor meshes (no license)
+
+The RoArm-M3 URDF can use STL meshes from the
+[Waveshare ROS2 workspace](https://github.com/waveshareteam/roarm_ws) at
+revision `40dbd84b553695212fab713e8465f817ba95454d`. The source repository
+declares no license. The files are downloaded to `robots/roarm-m3/meshes/`,
+which is ignored by Git, and are not part of RUA distributions. `meshes.lock`
+records their SHA-256 digests. See [the model notice](robots/roarm-m3/NOTICE.md).
+
 ## Optional soft gripper and wrist-camera geometry
 
 `robots/so101/robot-soft-gripper-camera.urdf` adds meshes under
