@@ -1,4 +1,5 @@
 import io
+from collections.abc import Callable
 from pathlib import Path
 
 import cyclopts
@@ -24,13 +25,26 @@ Start the station with a simulation profile, then run this fixture with the
 same socket directory. It supplies one overview and each arm's
 wrist camera. Users own their simulator; see docs/simulators.md for the public
 adapter contract.
+
+Pass --viewer for a live MuJoCo window. On macOS run the fixture with mjpython,
+not python, because the passive viewer must render on the main thread. On Linux
+set MUJOCO_GL=glfw so that the fixture does not select headless OSMesa.
 """
 
 command_line = cyclopts.App(help=CLI_HELP)
 
 
+class ViewerClosed(Exception):
+    """The user closed the passive viewer window."""
+
+
 @command_line.default
-def main(socket_directory: Path, *, timestep_seconds: float | None = None) -> None:
+def main(
+    socket_directory: Path,
+    *,
+    timestep_seconds: float | None = None,
+    viewer: bool = False,
+) -> None:
     configs = load_station_arms(socket_directory)
     settings = (
         MujocoSettings()
@@ -91,10 +105,30 @@ def main(socket_directory: Path, *, timestep_seconds: float | None = None) -> No
             command_delay_seconds=command_delay_seconds(model, arm),
             step_timeout_seconds=config.sim_plant.reply_timeout_seconds,
         )
+    viewer_sync: Callable[[], None] | None = None
+
+    def after_step() -> None:
+        cameras.serve_pending()
+        if viewer_sync is not None:
+            viewer_sync()
+
     try:
-        serve_plants(
-            model, data, arms, socket_directory, after_step=cameras.serve_pending
-        )
+        if viewer:
+            from mujoco import viewer as mujoco_viewer
+
+            with mujoco_viewer.launch_passive(model, data) as window:
+
+                def sync_window() -> None:
+                    if not window.is_running():
+                        raise ViewerClosed
+                    window.sync()
+
+                viewer_sync = sync_window
+                serve_plants(model, data, arms, socket_directory, after_step=after_step)
+        else:
+            serve_plants(model, data, arms, socket_directory, after_step=after_step)
+    except ViewerClosed:
+        pass
     finally:
         cameras.close()
         if renderer is not None:

@@ -38,6 +38,19 @@ The first run may download the pinned MJCF model. If the download needs more
 than the default 30 seconds, add `--simulator-connect-seconds 120` to the
 station command.
 
+### Watch the simulation
+
+The fixture opens no window by default. Add `--viewer` for a live MuJoCo view:
+
+```sh
+uv run --project examples/mujoco_sim --locked mjpython examples/mujoco_sim/run.py \
+  --socket-directory /tmp/hebbian-station --viewer
+```
+
+On macOS, use `mjpython` as shown. The passive viewer must render on the main
+thread. On Linux, use `python` and set `MUJOCO_GL=glfw`, because the fixture
+selects headless OSMesa by default. Close the window to stop the fixture.
+
 ## 2. Run hello_robot
 
 Wait for populated `measured_joints` in [station state](http://127.0.0.1:8792/state)

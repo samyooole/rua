@@ -1,0 +1,19 @@
+# The subset of the passive viewer used by the simulator fixture.
+
+from types import TracebackType
+
+from . import MjData, MjModel
+
+class Handle:
+    def is_running(self) -> bool: ...
+    def sync(self) -> None: ...
+    def close(self) -> None: ...
+    def __enter__(self) -> Handle: ...
+    def __exit__(
+        self,
+        exception_type: type[BaseException] | None,
+        exception: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None: ...
+
+def launch_passive(model: MjModel, data: MjData) -> Handle: ...

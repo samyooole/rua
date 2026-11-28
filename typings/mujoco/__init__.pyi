@@ -5,6 +5,8 @@ from enum import Enum
 
 import numpy as np
 
+from . import viewer as viewer
+
 class mjtIntegrator(Enum):
     mjINT_EULER: int
     mjINT_IMPLICITFAST: int
