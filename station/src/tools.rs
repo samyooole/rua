@@ -11,6 +11,7 @@ use anyhow::Context;
 use hebbian_rua_core::config::DriverConfig;
 use hebbian_rua_core::guard::serial_bus_may_be_busy;
 use hebbian_rua_core::kinematics::pose_from_xyzw;
+use hebbian_rua_core::plant::Plant;
 use hebbian_rua_core::profile;
 use hebbian_rua_core::roarm_m3::driver::RoArmM3Plant;
 use hebbian_rua_core::robot::Robot;
@@ -18,7 +19,7 @@ use hebbian_rua_core::so101::driver::Servos;
 use hebbian_rua_core::so101::policy::{self, Policy};
 use serde::Deserialize;
 
-use crate::controller_setup::{feetech_servos, load_config};
+use crate::controller_setup::{feetech_servos, load_config, roarm_m3_arm};
 use crate::timing::bus_timing_json;
 
 pub(crate) fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> anyhow::Result<T> {
@@ -76,6 +77,21 @@ fn print_register_table(ids: &[u8], registers: &[(String, Result<Vec<i64>, Strin
 
 pub(crate) fn check_arm(config_path: &Path) -> anyhow::Result<()> {
     let config = load_config(config_path)?;
+    if matches!(config.driver(), Some(DriverConfig::RoArmM3(_))) {
+        let mut plant = roarm_m3_arm(&config)?;
+        let feedback = Plant::read_feedback(&mut plant)?;
+        println!(
+            "{}",
+            serde_json::json!({
+                "positions": feedback.positions,
+                "efforts": feedback.efforts,
+                "voltages_volts": feedback.voltages_volts,
+                "gripper_angle": feedback.gripper_angle,
+                "fault": feedback.fault,
+            })
+        );
+        return Ok(());
+    }
     let mut servos = feetech_servos(&config).map_err(|error| {
         if serial_bus_may_be_busy(&error) {
             error.context(
@@ -176,7 +192,12 @@ pub(crate) fn replay_policy(trace_path: &Path) -> anyhow::Result<()> {
 }
 
 pub(crate) fn disable_arm(config_path: &Path) -> anyhow::Result<()> {
-    feetech_servos(&load_config(config_path)?)?.release()
+    let config = load_config(config_path)?;
+    if matches!(config.driver(), Some(DriverConfig::RoArmM3(_))) {
+        let mut plant = roarm_m3_arm(&config)?;
+        return plant.release_now();
+    }
+    feetech_servos(&config)?.release()
 }
 
 pub(crate) fn check_config(config_path: &Path) -> anyhow::Result<()> {

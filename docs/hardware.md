@@ -21,7 +21,8 @@ velocities, so the adapter estimates them. Torque is all-joint, there is no
 temperature feedback, and the driver does not use WiFi. Measure the joint
 directions, limits, gripper endpoints and load unit before powered motion. The
 primitive model and its vendor visual meshes are described in
-[`robots/roarm-m3/README.md`](../robots/roarm-m3/README.md).
+[`robots/roarm-m3/README.md`](../robots/roarm-m3/README.md). Follow the
+[RoArm-M3 hardware runbook](roarm-m3-hardware.md) for the first powered test.
 
 ### Learned policies
 

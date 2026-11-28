@@ -17,6 +17,8 @@ your own agent loop.
   profile with your arm's calibration ID.
 - [RoArm-M3 hardware](hardware.md#roarm-m3): experimental ESP32 JSON serial
   driver and its starting profile.
+- [Test the RoArm-M3 on real hardware](roarm-m3-hardware.md): first powered
+  session, state read, torque release and small motions.
 
 ## Build an agent
 

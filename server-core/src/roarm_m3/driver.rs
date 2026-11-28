@@ -114,6 +114,16 @@ impl RoArmM3Plant {
     fn gripper_firmware(&self, urdf_radians: f64) -> f64 {
         self.config.gripper.to_firmware(urdf_radians)
     }
+
+    /// Turn torque off and confirm it. This is for maintenance commands that
+    /// have no controller write permit.
+    ///
+    /// # Errors
+    /// The release command fails or the arm does not confirm torque off.
+    pub fn release_now(&mut self) -> anyhow::Result<()> {
+        self.driver.release()?;
+        Ok(())
+    }
 }
 
 impl Plant for RoArmM3Plant {
